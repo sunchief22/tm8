@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#5B6FE6">
+<link rel="manifest" href="manifest.json">
+<title>TripMate</title>
+<style>
+:root{--primary:#5B6FE6;--bg:#f4f5f9;--card:#fff;--text1:#1a1a2e;--text2:#555;--text3:#999;--accent:#ff6b6b;--success:#27ae60;--warning:#f39c12;--shadow:0 2px 12px rgba(0,0,0,0.08);--radius:16px}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--text1);-webkit-user-select:none;user-select:none;overflow-x:hidden}
+
+/* 화면 전환 - 이 부분 절대 변경 금지 */
+.screen{display:none;padding-bottom:80px;min-height:100vh}
+.screen.active{display:block}
+
+/* 하단 네비게이션 - 이 부분 절대 변경 금지 */
+.nav{position:fixed;bottom:0;left:0;right:0;background:#fff;display:flex;border-top:1px solid #e8e8e8;z-index:999;height:60px;padding-bottom:env(safe-area-inset-bottom)}
+.nav-item{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:10px;color:#999;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:color 0.2s}
+.nav-item.active{color:var(--primary)}
+.nav-item span:first-child{font-size:22px;margin-bottom:2px}
+
+/* 공통 */
+.p16{padding:16px}
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px;margin-bottom:12px}
+.btn{display:block;width:100%;padding:14px;border:none;border-radius:12px;font-size:15px;font-weight:600;cursor:pointer;text-align:center}
+.btn-primary{background:var(--primary);color:#fff}
+.btn-outline{background:none;border:2px solid var(--primary);color:var(--primary)}
+
+/* 헤더 */
+.header{background:linear-gradient(135deg,#5B6FE6,#8B5CF6);color:#fff;padding:20px 16px 24px;border-radius:0 0 24px 24px}
+.header h1{font-size:20px;margin-bottom:4px}
+.header p{font-size:13px;opacity:0.85}
+
+/* 여행 카드 */
+.trip-card{background:linear-gradient(135deg,#667eea,#764ba2);color:#fff;border-radius:var(--radius);padding:20px;margin:12px 16px;cursor:pointer}
+.trip-card h3{font-size:17px;margin-bottom:6px}
+.trip-card p{font-size:12px;opacity:0.85}
+
+/* 모달 */
+.modal-overlay{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.5);z-index:1000;align-items:center;justify-content:center;padding:20px}
+.modal-overlay.show{display:flex}
+.modal{background:#fff;border-radius:20px;padding:24px;width:100%;max-width:360px;max-height:85vh;overflow-y:auto}
+.modal h2{font-size:18px;margin-bottom:16px;text-align:center}
+.modal label{display:block;font-size:13px;font-weight:600;color:var(--text2);margin:12px 0 6px}
+.modal input,.modal select{width:100%;padding:12px;border:2px solid #e8e8e8;border-radius:10px;font-size:14px;outline:none}
+.modal input:focus,.modal select:focus{border-color:var(--primary)}
+
+/* Day 탭 */
+.day-tabs{display:flex;gap:8px;padding:12px 16px;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.day-tab{flex-shrink:0;padding:8px 16px;border-radius:20px;font-size:13px;font-weight:600;background:#e8e8e8;color:var(--text2);cursor:pointer;white-space:nowrap}
+.day-tab.active{background:var(--primary);color:#fff}
+
+/* 타임라인 */
+.timeline-item{display:flex;gap:12px;padding:12px 16px}
+.tl-time{font-size:12px;font-weight:700;color:var(--primary);width:50px;flex-shrink:0;padding-top:2px}
+.tl-card{flex:1;background:var(--card);border-radius:12px;padding:14px;box-shadow:var(--shadow)}
+.tl-card h4{font-size:14px;margin-bottom:4px}
+.tl-card p{font-size:12px;color:var(--text2)}
+.tl-tag{display:inline-block;font-size:10px;padding:2px 8px;border-radius:8px;margin-top:6px;font-weight:600}
+.tl-tag.food{background:#fff3e0;color:#e65100}
+.tl-tag.spot{background:#e3f2fd;color:#1565c0}
+.tl-tag.shop{background:#fce4ec;color:#c62828}
+.tl-tag.nature{background:#e8f5e9;color:#2e7d32}
+.tl-tag.cafe{background:#f3e5f5;color:#6a1b9a}
+.tl-tag.transport{background:#e0e0e0;color:#424242}
+.tl-map{display:inline-block;margin-top:8px;font-size:12px;color:var(--primary);font-weight:600;cursor:pointer}
+.tl-tip{font-size:11px;color:var(--warning);margin-top:4px}
+.tl-cost{font-size:12px;color:var(--accent);font-weight:700;margin-top:4px}
+.tl-photo{display:inline-block;background:#fff3e0;color:#e65100;font-size:10px;padding:2px 6px;border-radius:6px;margin-left:6px}
+.tl-delete{float:right;font-size:16px;color:#ccc;cursor:pointer}
+.add-place-btn{margin:12px 16px;padding:14px;border:2px dashed #ccc;border-radius:12px;text-align:center;color:var(--text3);font-size:14px;cursor:pointer}
+.budget-bar-wrap{margin:0 16px 8px;background:#e8e8e8;border-radius:8px;height:8px;overflow:hidden}
+.budget-bar{height:100%;background:var(--primary);border-radius:8px;transition:width 0.5s}
+.budget-text{margin:0 16px 12px;font-size:12px;color:var(--text2);display:flex;justify-content:space-between}
+
+/* 장소 탭 */
+.place-filter{display:flex;gap:8px;padding:12px 16px;overflow-x:auto}
+.place-chip{padding:8px 14px;border-radius:20px;font-size:12px;background:#e8e8e8;color:var(--text2);cursor:pointer;white-space:nowrap}
+.place-chip.active{background:var(--primary);color:#fff}
+.place-card{display:flex;gap:12px;padding:12px 16px;cursor:pointer}
+.place-icon{width:48px;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0}
+.place-info h4{font-size:14px;margin-bottom:2px}
+.place-info p{font-size:12px;color:var(--text2)}
+
+/* 카메라 */
+.camera-wrap{position:relative;background:#000;height:calc(100vh - 60px);display:flex;flex-direction:column;align-items:center;justify-content:center}
+.camera-wrap video{width:100%;max-height:70vh;object-fit:cover;border-radius:0}
+.camera-controls{position:absolute;bottom:30px;display:flex;gap:24px;align-items:center}
+.shutter{width:70px;height:70px;border-radius:50%;border:4px solid #fff;background:rgba(255,255,255,0.3);cursor:pointer}
+.shutter:active{background:rgba(255,255,255,0.7)}
+.camera-btn{width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,0.2);border:none;font-size:20px;color:#fff;cursor:pointer}
+.filter-bar{position:absolute;top:16px;right:16px;display:flex;flex-direction:column;gap:8px}
+.filter-dot{width:32px;height:32px;border-radius:50%;border:2px solid rgba(255,255,255,0.5);cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center}
+.filter-dot.active{border-color:#fff;box-shadow:0 0 8px rgba(255,255,255,0.5)}
+.flash-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:#fff;opacity:0;pointer-events:none;z-index:2000;transition:opacity 0.1s}
+
+/* 커뮤니티 */
+.comm-tabs{display:flex;border-bottom:2px solid #e8e8e8}
+.comm-tab{flex:1;padding:12px 0;text-align:center;font-size:13px;font-weight:600;color:var(--text3);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px}
+.comm-tab.active{color:var(--primary);border-bottom-color:var(--primary)}
+.comm-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px 16px}
+.comm-card{border-radius:14px;overflow:hidden;background:#fff;box-shadow:var(--shadow);cursor:pointer;position:relative}
+.comm-img{width:100%;aspect-ratio:3/4;object-fit:cover;background:#ddd;display:flex;align-items:center;justify-content:center;font-size:48px}
+.comm-heart{position:absolute;top:10px;right:10px;width:32px;height:32px;border-radius:50%;background:rgba(0,0,0,0.3);display:flex;align-items:center;justify-content:center;font-size:16px;cursor:pointer}
+.comm-heart.liked{background:var(--accent)}
+.comm-bottom{padding:8px 10px}
+.comm-tags{font-size:11px;color:var(--primary)}
+
+/* 체크리스트 */
+.checklist-item{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #f0f0f0;cursor:pointer}
+.checklist-item.done{opacity:0.5;text-decoration:line-through}
+.check-circle{width:22px;height:22px;border-radius:50%;border:2px solid #ccc;display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0}
+.checklist-item.done .check-circle{background:var(--success);border-color:var(--success);color:#fff}
+
+/* 호텔 모달 */
+.hotel-modal .hotel-options{display:flex;flex-direction:column;gap:10px;margin:16px 0}
+.hotel-option{padding:14px;border:2px solid #e8e8e8;border-radius:12px;cursor:pointer;text-align:center;font-size:14px;font-weight:600}
+.hotel-option:active{border-color:var(--primary);background:#f0f2ff}
+
+/* 추천 장소 */
+.rec-card{background:var(--card);border-radius:12px;padding:14px;margin:8px 16px;box-shadow:var(--shadow);display:flex;justify-content:space-between;align-items:center}
+.rec-card h4{font-size:14px;margin-bottom:2px}
+.rec-card p{font-size:12px;color:var(--text2)}
+.rec-add{background:var(--primary);color:#fff;border:none;padding:8px 14px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer}
+
+/* 토스트 */
+.toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:#333;color:#fff;padding:10px 24px;border-radius:20px;font-size:13px;z-index:2000;opacity:0;transition:opacity 0.3s;pointer-events:none}
+.toast.show{opacity:1}
+
+/* 오프라인 배너 */
+.offline-bar{position:fixed;top:0;left:0;right:0;background:var(--success);color:#fff;text-align:center;padding:6px;font-size:11px;z-index:1001;display:none}
+</style>
+</head>
+<body>
+
+<div class="flash-overlay" id="flash"></div>
+<div class="toast" id="toast"></div>
+<div class="offline-bar" id="offlineBar">✅ 오프라인 저장 완료 — 인터넷 없이도 사용 가능</div>
+
+<!-- ============ SCREEN: 홈 ============ -->
+<div id="screenHome" class="screen active">
+  <div class="header">
+    <h1>✈️ TripMate</h1>
+    <p>나만의 여행을 계획하세요</p>
+  </div>
+
+  <div style="padding:16px">
+    <button class="btn btn-primary" onclick="openNewTripModal()" style="margin-bottom:16px">
+      ＋ 새 여행 만들기
+    </button>
+  </div>
+
+  <div id="myTrips"></div>
+
+  <div class="p16">
+    <div class="card">
+      <h3 style="font-size:15px;margin-bottom:12px">✅ 여행 체크리스트</h3>
+      <div id="checklist"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ SCREEN: 일정 ============ -->
+<div id="screenSchedule" class="screen">
+  <div id="scheduleHeader" style="background:linear-gradient(135deg,#5B6FE6,#8B5CF6);color:#fff;padding:16px;border-radius:0 0 20px 20px">
+    <h2 id="scheduleTitle" style="font-size:18px">📅 일정</h2>
+    <p id="scheduleSub" style="font-size:12px;opacity:0.8;margin-top:4px">여행을 선택해주세요</p>
+  </div>
+  <div class="budget-bar-wrap"><div class="budget-bar" id="budgetBar" style="width:0%"></div></div>
+  <div class="budget-text"><span id="budgetUsed">₩0</span><span id="budgetTotal">/ ₩0</span></div>
+  <div class="day-tabs" id="dayTabs"></div>
+  <div id="recPlaces"></div>
+  <div id="timeline"></div>
+  <div class="add-place-btn" onclick="openAddPlaceModal()">＋ 장소 추가하기</div>
+</div>
+
+<!-- ============ SCREEN: 장소 ============ -->
+<div id="screenPlaces" class="screen">
+  <div style="background:linear-gradient(135deg,#5B6FE6,#8B5CF6);color:#fff;padding:16px;border-radius:0 0 20px 20px">
+    <h2 style="font-size:18px">🗺️ 장소</h2>
+  </div>
+  <div class="place-filter" id="placeFilter"></div>
+  <div id="placeList"></div>
+</div>
+
+<!-- ============ SCREEN: 카메라 ============ -->
+<div id="screenCamera" class="screen">
+  <div class="camera-wrap">
+    <video id="camVideo" autoplay playsinline></video>
+    <div class="filter-bar">
+      <div class="filter-dot active" onclick="setFilter('none',this)" title="원본">🔵</div>
+      <div class="filter-dot" onclick="setFilter('grayscale(100%)',this)" title="흑백">⚪</div>
+      <div class="filter-dot" onclick="setFilter('sepia(100%)',this)" title="세피아">🟤</div>
+      <div class="filter-dot" onclick="setFilter('saturate(200%)',this)" title="비비드">🟡</div>
+      <div class="filter-dot" onclick="setFilter('contrast(150%)',this)" title="하이콘">🔴</div>
+      <div class="filter-dot" onclick="setFilter('brightness(120%) saturate(80%)',this)" title="소프트">🟢</div>
+    </div>
+    <div class="camera-controls">
+      <button class="camera-btn" onclick="flipCamera()">🔄</button>
+      <div class="shutter" onclick="takePhoto()"></div>
+      <button class="camera-btn" onclick="toggleGrid()">⊞</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ SCREEN: 커뮤니티 ============ -->
+<div id="screenCommunity" class="screen">
+  <div style="background:linear-gradient(135deg,#5B6FE6,#8B5CF6);color:#fff;padding:16px;border-radius:0 0 20px 20px">
+    <h2 style="font-size:18px">🌍 커뮤니티</h2>
+  </div>
+  <div class="comm-tabs">
+    <div class="comm-tab active" onclick="switchComm('routes',this)">여행루트</div>
+    <div class="comm-tab" onclick="switchComm('places',this)">여행장소</div>
+    <div class="comm-tab" onclick="switchComm('hot',this)">현재핫플</div>
+    <div class="comm-tab" onclick="switchComm('liked',this)">좋아요</div>
+  </div>
+  <div class="comm-grid" id="commGrid"></div>
+</div>
+
+<!-- ============ 모달: 새 여행 만들기 ============ -->
+<div class="modal-overlay" id="newTripModal">
+  <div class="modal">
+    <h2>✈️ 새 여행 만들기</h2>
+    <label>여행지</label>
+    <input type="text" id="tripCity" placeholder="예: 삿포로, 도쿄, 파리..." oninput="onCityInput(this.value)">
+    <div id="citySuggestions" style="margin-top:4px"></div>
+    <label>시작일</label>
+    <input type="date" id="tripStart">
+    <label>종료일</label>
+    <input type="date" id="tripEnd">
+    <label>예산 (원)</label>
+    <input type="number" id="tripBudget" placeholder="예: 1500000">
+    <label>인원</label>
+    <input type="number" id="tripPeople" value="2" min="1" max="20">
+    <div style="display:flex;gap:10px;margin-top:20px">
+      <button class="btn btn-outline" onclick="closeModal('newTripModal')" style="flex:1">취소</button>
+      <button class="btn btn-primary" onclick="createTrip()" style="flex:1">만들기</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 모달: 호텔 ============ -->
+<div class="modal-overlay" id="hotelModal">
+  <div class="modal hotel-modal">
+    <h2>🏨 호텔을 예약하셨나요?</h2>
+    <p style="font-size:13px;color:var(--text2);text-align:center;margin-bottom:12px">숙소를 기준으로 일정을 최적화합니다</p>
+    <label>호텔/숙소 이름</label>
+    <input type="text" id="hotelName" placeholder="예: APA호텔 스스키노">
+    <label>호텔 주소 (선택)</label>
+    <input type="text" id="hotelAddr" placeholder="예: 스스키노역 근처">
+    <div class="hotel-options">
+      <div class="hotel-option" onclick="saveHotel()">✅ 저장하고 계속</div>
+      <div class="hotel-option" onclick="closeModal('hotelModal')" style="color:var(--text3)">나중에 입력할게요</div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 모달: 장소 추가 ============ -->
+<div class="modal-overlay" id="addPlaceModal">
+  <div class="modal">
+    <h2>📍 장소 추가</h2>
+    <label>장소 이름</label>
+    <input type="text" id="placeName" placeholder="예: 스시돈">
+    <label>시간</label>
+    <input type="time" id="placeTime">
+    <label>카테고리</label>
+    <select id="placeCat">
+      <option value="food">🍽️ 맛집</option>
+      <option value="spot">🏛️ 관광</option>
+      <option value="cafe">☕ 카페</option>
+      <option value="shop">🛍️ 쇼핑</option>
+      <option value="nature">🌿 자연</option>
+      <option value="transport">🚃 교통</option>
+    </select>
+    <label>비용 (1인, 엔)</label>
+    <input type="number" id="placeCost" placeholder="예: 2800">
+    <label>메모/팁</label>
+    <input type="text" id="placeMemo" placeholder="예: 예약 필수!">
+    <div style="display:flex;gap:10px;margin-top:20px">
+      <button class="btn btn-outline" onclick="closeModal('addPlaceModal')" style="flex:1">취소</button>
+      <button class="btn btn-primary" onclick="addPlace()" style="flex:1">추가</button>
+    </div>
+  </div>
+</div>
+
+<!-- 하단 네비게이션 -->
+<nav class="nav">
+  <div class="nav-item active" onclick="switchTab('Home',this)">
+    <span>🏠</span><span>홈</span>
+  </div>
+  <div class="nav-item" onclick="switchTab('Schedule',this)">
+    <span>📅</span><span>일정</span>
+  </div>
+  <div class="nav-item" onclick="switchTab('Places',this)">
+    <span>🗺️</span><span>장소</span>
+  </div>
+  <div class="nav-item" onclick="switchTab('Camera',this)">
+    <span>📷</span><span>카메라</span>
+  </div>
+  <div class="nav-item" onclick="switchTab('Community',this)">
+    <span>🌍</span><span>커뮤니티</span>
+  </div>
+</nav>
+
+<script>
+/* ========== 전역 데이터 ========== */
+var trips = JSON.parse(localStorage.getItem('tm_trips') || '[]');
+var currentTrip = null;
+var currentDay = 0;
+var currentCommTab = 'routes';
+var cameraStream = null;
+var facingMode = 'environment';
+var currentFilter = 'none';
+var photoCount = parseInt(localStorage.getItem('tm_photos') || '0');
+var likedCards = JSON.parse(localStorage.getItem('tm_liked') || '[]');
+
+/* 삿포로 프리셋 데이터 */
+var presets = {
+  '삿포로': {
+    budget: 1500000,
+    days: [
+      { title:'도착 + 스스키노', date:'', places:[
+        {time:'10:00',name:'신치토세공항 → 삿포로역',cat:'transport',cost:1990,tip:'JR 쾌속 에어포트 37분',lat:43.0686,lng:141.3508},
+        {time:'12:00',name:'스시돈 (회전초밥)',cat:'food',cost:2800,tip:'런치세트가 가성비 최고',lat:43.0557,lng:141.3546,star:4.7},
+        {time:'14:00',name:'키노토야 베이크 폴타운점',cat:'cafe',cost:500,tip:'치즈타르트 필수!',lat:43.0541,lng:141.3531,star:4.6},
+        {time:'15:30',name:'탄누키코지 상점가',cat:'shop',cost:5000,tip:'2km 아케이드, 우천 무관',lat:43.0553,lng:141.3505},
+        {time:'21:00',name:'파르페사토 (시메파르페)',cat:'food',cost:1800,tip:'삿포로 명물 〆파르페',lat:43.0547,lng:141.3530,star:4.5}
+      ]},
+      { title:'예술·맥주·쇼핑', date:'', places:[
+        {time:'10:00',name:'모에레누마 공원',cat:'nature',cost:0,tip:'이사무노구치 설계 공원',lat:43.1144,lng:141.4089,photo:true,star:4.5},
+        {time:'13:00',name:'글라스 피라미드 카페',cat:'cafe',cost:800,tip:'공원 내부 카페',lat:43.1138,lng:141.4075},
+        {time:'14:00',name:'삿포로 맥주 박물관',cat:'spot',cost:1000,tip:'시음 3잔 세트',lat:43.0712,lng:141.3677,star:4.3},
+        {time:'15:30',name:'징기스칸 BBQ + 맥주 무한리필',cat:'food',cost:4000,tip:'박물관 옆 비어가든',lat:43.0715,lng:141.3682},
+        {time:'16:30',name:'시로이코이비토 파크',cat:'spot',cost:800,tip:'과자 만들기 체험 가능',lat:43.0814,lng:141.2756,star:4.5},
+        {time:'18:00',name:'오리지널 빅 씨푸드볼',cat:'food',cost:3980,tip:'해산물 덮밥 대형 사이즈',lat:43.0628,lng:141.3563,star:4.6}
+      ]},
+      { title:'신궁·수프카레·오마카세', date:'', places:[
+        {time:'09:00',name:'홋카이도 신궁',cat:'spot',cost:0,tip:'마루야마공원 벚꽃 명소',lat:43.0548,lng:141.3079,photo:true},
+        {time:'11:00',name:'모리히코 커피',cat:'cafe',cost:800,tip:'옛 창고 리모델링 카페',lat:43.0525,lng:141.3401,star:4.4},
+        {time:'12:30',name:'니조시장',cat:'food',cost:3000,tip:'카이센동 직접 골라 조합',lat:43.0614,lng:141.3501},
+        {time:'14:30',name:'수프카레 전문점',cat:'food',cost:1500,tip:'삿포로 3대 수프카레',lat:43.0580,lng:141.3475,star:4.5},
+        {time:'16:00',name:'안도 다다오 건축 투어',cat:'spot',cost:0,tip:'물의교회 건축가 작품',lat:43.0463,lng:141.3450},
+        {time:'19:00',name:'스시사이와이키치 오마카세',cat:'food',cost:8000,tip:'예약 필수! 카운터석 추천',lat:43.0544,lng:141.3536,star:4.8}
+      ]},
+      { title:'오타루 + 요이치', date:'', places:[
+        {time:'09:00',name:'삿포로 → 오타루 (JR)',cat:'transport',cost:750,tip:'바다 보이는 좌석 추천',lat:43.1907,lng:140.9945},
+        {time:'10:00',name:'르타오 본점',cat:'cafe',cost:1000,tip:'더블 프로마쥬 본점 한정',lat:43.1901,lng:140.9988,star:4.6},
+        {time:'12:00',name:'아카리즈시',cat:'food',cost:6000,tip:'⚠️ 예약 필수! 런치 오마카세',lat:43.1905,lng:140.9952,star:5.0},
+        {time:'14:00',name:'요이치 증류소',cat:'spot',cost:0,tip:'⚠️ 예약 필수! 닛카위스키',lat:43.1833,lng:140.7781,star:4.5},
+        {time:'16:15',name:'오타루 운하 석양',cat:'nature',cost:0,tip:'일몰 시간 맞춰 방문',lat:43.1972,lng:140.9948,photo:true},
+        {time:'18:00',name:'오타루 → 삿포로 복귀 (JR)',cat:'transport',cost:750,tip:'',lat:43.0686,lng:141.3508}
+      ]},
+      { title:'마지막 아침 + 귀국', date:'', places:[
+        {time:'08:00',name:'오도리 공원 산책',cat:'nature',cost:0,tip:'TV타워 배경 사진 스팟',lat:43.0603,lng:141.3563,photo:true},
+        {time:'10:00',name:'공항 카이센동',cat:'food',cost:2500,tip:'출발 전 마지막 해산물!',lat:42.7752,lng:141.6928},
+        {time:'11:00',name:'키노토야 공항점 소프트',cat:'cafe',cost:400,tip:'공항 한정 소프트크림',lat:42.7756,lng:141.6932,star:4.6},
+        {time:'13:00',name:'✈️ 출발',cat:'transport',cost:0,tip:'즐거운 여행이었습니다!',lat:42.7752,lng:141.6928}
+      ]}
+    ],
+    checklist: ['여권 유효기간 확인','엔화 환전','요이치 증류소 예약','아카리즈시 예약','포켓와이파이 수령','교통카드 IC카드 충전','방한용품 챙기기','여행자보험 가입']
+  }
+};
+
+/* 커뮤니티 데이터 */
+var commData = {
+  routes: [
+    {img:'🗾',title:'삿포로 3박4일 알짜코스',tags:'#삿포로 #맛집투어 #가성비',user:'여행고수맘'},
+    {img:'🏔️',title:'홋카이도 자연 힐링 루트',tags:'#홋카이도 #자연 #온천',user:'자연러버'},
+    {img:'🍣',title:'오타루 먹방 당일치기',tags:'#오타루 #스시 #르타오',user:'초밥매니아'},
+    {img:'🌸',title:'삿포로 벚꽃 명소 루트',tags:'#벚꽃 #봄여행 #마루야마',user:'꽃길만걷자'},
+    {img:'🍺',title:'삿포로 맥주 투어',tags:'#맥주 #징기스칸 #야경',user:'맥덕후'},
+    {img:'🎿',title:'니세코 스키 + 삿포로',tags:'#스키 #겨울 #파우더',user:'보더보이'}
+  ],
+  places: [
+    {img:'⛩️',title:'홋카이도 신궁 새벽 참배',tags:'#신궁 #파워스팟 #아침',user:'신사순례'},
+    {img:'🧁',title:'키노토야 전 지점 정복기',tags:'#디저트 #치즈타르트',user:'디저트헌터'},
+    {img:'🐟',title:'니조시장 가이드 총정리',tags:'#시장 #카이센동 #신선',user:'맛집탐험가'},
+    {img:'🏛️',title:'시로이코이비토 파크 꿀팁',tags:'#관광 #체험 #초콜릿',user:'달콤여행'}
+  ],
+  hot: [
+    {img:'🔥',title:'2025 삿포로 라멘 신상 맛집',tags:'#라멘 #신상 #핫플',user:'라멘킹'},
+    {img:'📸',title:'요즘 뜨는 삿포로 포토스팟',tags:'#인스타 #포토 #감성',user:'감성사진가'},
+    {img:'🍜',title:'현지인 추천 숨은 이자카야',tags:'#이자카야 #현지맛집',user:'로컬가이드'},
+    {img:'☕',title:'삿포로 카페 트렌드 2025',tags:'#카페 #트렌드 #핫',user:'카페노마드'}
+  ]
+};
+
+/* ========== 탭 전환 (핵심!) ========== */
+function switchTab(name, el) {
+  var screens = document.querySelectorAll('.screen');
+  for (var i = 0; i < screens.length; i++) {
+    screens[i].classList.remove('active');
+  }
+  var navs = document.querySelectorAll('.nav-item');
+  for (var i = 0; i < navs.length; i++) {
+    navs[i].classList.remove('active');
+  }
+  document.getElementById('screen' + name).classList.add('active');
+  if (el) el.classList.add('active');
+
+  if (name === 'Camera') startCamera();
+  else stopCamera();
+
+  if (name === 'Schedule') renderSchedule();
+  if (name === 'Places') renderPlaces();
+  if (name === 'Community') renderComm();
+}
+
+/* ========== 모달 ========== */
+function openNewTripModal() {
+  document.getElementById('newTripModal').classList.add('show');
+}
+function openAddPlaceModal() {
+  document.getElementById('addPlaceModal').classList.add('show');
+}
+function closeModal(id) {
+  document.getElementById(id).classList.remove('show');
+}
+
+/* ========== 도시 자동완성 ========== */
+function onCityInput(val) {
+  var box = document.getElementById('citySuggestions');
+  box.innerHTML = '';
+  if (val.length < 1) return;
+  var cities = ['삿포로','도쿄','오사카','교토','후쿠오카','파리','런던','방콕','하노이','다낭'];
+  var matches = cities.filter(function(c) { return c.indexOf(val) >= 0; });
+  matches.forEach(function(c) {
+    var div = document.createElement('div');
+    div.style.cssText = 'padding:8px 12px;background:#f0f2ff;border-radius:8px;margin:4px 0;cursor:pointer;font-size:14px';
+    div.textContent = (presets[c] ? '⭐ ' : '') + c;
+    div.onclick = function() {
+      document.getElementById('tripCity').value = c;
+      box.innerHTML = '';
+      if (presets[c]) {
+        document.getElementById('tripBudget').value = presets[c].budget;
+        showToast('⭐ ' + c + ' 프리셋이 적용됩니다!');
+      }
+    };
+    box.appendChild(div);
+  });
+}
+
+/* ========== 여행 생성 ========== */
+function createTrip() {
+  var city = document.getElementById('tripCity').value.trim();
+  var start = document.getElementById('tripStart').value;
+  var end = document.getElementById('tripEnd').value;
+  var budget = parseInt(document.getElementById('tripBudget').value) || 1000000;
+  var people = parseInt(document.getElementById('tripPeople').value) || 2;
+
+  if (!city) { showToast('여행지를 입력해주세요'); return; }
+  if (!start || !end) { showToast('날짜를 선택해주세요'); return; }
+
+  var startDate = new Date(start);
+  var endDate = new Date(end);
+  var dayCount = Math.round((endDate - startDate) / 86400000) + 1;
+  if (dayCount < 1 || dayCount > 30) { showToast('날짜를 확인해주세요'); return; }
+
+  var trip = { id: Date.now(), city: city, start: start, end: end, budget: budget, people: people, days: [], hotel: '' };
+
+  if (presets[city]) {
+    var preset = presets[city];
+    for (var d = 0; d < preset.days.length && d < dayCount; d++) {
+      var dayData = preset.days[d];
+      var dateObj = new Date(startDate.getTime() + d * 86400000);
+      var dateStr = (dateObj.getMonth()+1) + '/' + dateObj.getDate() + '(' + ['일','월','화','수','목','금','토'][dateObj.getDay()] + ')';
+      trip.days.push({ title: 'Day' + (d+1) + ' ' + dateStr + ' - ' + dayData.title, places: JSON.parse(JSON.stringify(dayData.places)) });
+    }
+    for (var d = preset.days.length; d < dayCount; d++) {
+      var dateObj = new Date(startDate.getTime() + d * 86400000);
+      var dateStr = (dateObj.getMonth()+1) + '/' + dateObj.getDate() + '(' + ['일','월','화','수','목','금','토'][dateObj.getDay()] + ')';
+      trip.days.push({ title: 'Day' + (d+1) + ' ' + dateStr, places: [] });
+    }
+  } else {
+    for (var d = 0; d < dayCount; d++) {
+      var dateObj = new Date(startDate.getTime() + d * 86400000);
+      var dateStr = (dateObj.getMonth()+1) + '/' + dateObj.getDate() + '(' + ['일','월','화','수','목','금','토'][dateObj.getDay()] + ')';
+      trip.days.push({ title: 'Day' + (d+1) + ' ' + dateStr, places: [] });
+    }
+  }
+
+  trips.push(trip);
+  saveTrips();
+  closeModal('newTripModal');
+  currentTrip = trip;
+  currentDay = 0;
+  renderHome();
+  showToast('🎉 ' + city + ' 여행이 생성되었습니다!');
+
+  setTimeout(function() {
+    document.getElementById('hotelModal').classList.add('show');
+  }, 500);
+}
+
+function saveHotel() {
+  if (currentTrip) {
+    currentTrip.hotel = document.getElementById('hotelName').value || '';
+    saveTrips();
+  }
+  closeModal('hotelModal');
+  switchTab('Schedule', document.querySelectorAll('.nav-item')[1]);
+  showToast('🏨 숙소가 저장되었습니다!');
+}
+
+/* ========== 홈 렌더링 ========== */
+function renderHome() {
+  var box = document.getElementById('myTrips');
+  if (trips.length === 0) {
+    box.innerHTML = '<div style="text-align:center;padding:40px 16px;color:#999"><p style="font-size:48px;margin-bottom:12px">✈️</p><p>아직 여행이 없어요</p><p style="font-size:13px">새 여행 만들기를 눌러보세요!</p></div>';
+    return;
+  }
+  var html = '<div style="padding:0 16px"><h3 style="font-size:15px;margin:12px 0 8px">📌 내 여행</h3></div>';
+  trips.forEach(function(t, idx) {
+    var dday = getDday(t.start);
+    html += '<div class="trip-card" onclick="selectTrip(' + idx + ')">';
+    html += '<h3>' + t.city + '</h3>';
+    html += '<p>📅 ' + t.start + ' ~ ' + t.end + ' (' + t.days.length + '일)</p>';
+    html += '<p>💰 ' + t.budget.toLocaleString() + '원 · 👥 ' + t.people + '명</p>';
+    if (t.hotel) html += '<p>🏨 ' + t.hotel + '</p>';
+    html += '<p style="margin-top:6px;font-size:14px;font-weight:700">' + dday + '</p>';
+    html += '</div>';
+  });
+  box.innerHTML = html;
+
+  renderChecklist();
+}
+
+function getDday(startDate) {
+  var today = new Date(); today.setHours(0,0,0,0);
+  var target = new Date(startDate); target.setHours(0,0,0,0);
+  var diff = Math.round((target - today) / 86400000);
+  if (diff > 0) return 'D-' + diff;
+  if (diff === 0) return '🎉 오늘 출발!';
+  return '여행 진행중!';
+}
+
+function selectTrip(idx) {
+  currentTrip = trips[idx];
+  currentDay = 0;
+  switchTab('Schedule', document.querySelectorAll('.nav-item')[1]);
+}
+
+function renderChecklist() {
+  var box = document.getElementById('checklist');
+  var items = [];
+  if (currentTrip && presets[currentTrip.city]) {
+    items = presets[currentTrip.city].checklist;
+  } else {
+    items = ['여권 챙기기','숙소 예약 확인','환전하기','여행자보험 가입','짐 싸기'];
+  }
+  var checked = JSON.parse(localStorage.getItem('tm_check') || '[]');
+  var html = '';
+  items.forEach(function(item, i) {
+    var done = checked.indexOf(i) >= 0;
+    html += '<div class="checklist-item' + (done ? ' done' : '') + '" onclick="toggleCheck(' + i + ')">';
+    html += '<div class="check-circle">' + (done ? '✓' : '') + '</div>';
+    html += '<span style="font-size:14px">' + item + '</span></div>';
+  });
+  box.innerHTML = html;
+}
+
+function toggleCheck(i) {
+  var checked = JSON.parse(localStorage.getItem('tm_check') || '[]');
+  var idx = checked.indexOf(i);
+  if (idx >= 0) checked.splice(idx, 1);
+  else checked.push(i);
+  localStorage.setItem('tm_check', JSON.stringify(checked));
+  renderChecklist();
+}
+
+/* ========== 일정(스케줄) 렌더링 ========== */
+function renderSchedule() {
+  if (!currentTrip) {
+    document.getElementById('scheduleTitle').textContent = '📅 일정';
+    document.getElementById('scheduleSub').textContent = '홈에서 여행을 선택해주세요';
+    document.getElementById('dayTabs').innerHTML = '';
+    document.getElementById('timeline').innerHTML = '';
+    document.getElementById('recPlaces').innerHTML = '';
+    return;
+  }
+
+  var t = currentTrip;
+  document.getElementById('scheduleTitle').textContent = t.city + ' 여행';
+  document.getElementById('scheduleSub').textContent = t.start + ' ~ ' + t.end + ' · 👥 ' + t.people + '명';
+
+  // Day 탭
+  var tabHtml = '';
+  t.days.forEach(function(day, i) {
+    tabHtml += '<div class="day-tab' + (i === currentDay ? ' active' : '') + '" onclick="setDay(' + i + ')">' + day.title.split(' - ')[0] + '</div>';
+  });
+  document.getElementById('dayTabs').innerHTML = tabHtml;
+
+  // 예산
+  var totalCost = 0;
+  t.days.forEach(function(day) {
+    day.places.forEach(function(p) { totalCost += (p.cost || 0) * t.people; });
+  });
+  var budgetYen = Math.round(t.budget / 9.5);
+  var pct = budgetYen > 0 ? Math.min(100, Math.round(totalCost / budgetYen * 100)) : 0;
+  document.getElementById('budgetBar').style.width = pct + '%';
+  document.getElementById('budgetBar').style.background = pct > 80 ? 'var(--accent)' : 'var(--primary)';
+  document.getElementById('budgetUsed').textContent = '¥' + totalCost.toLocaleString() + ' 사용';
+  document.getElementById('budgetTotal').textContent = '/ ¥' + budgetYen.toLocaleString() + ' (' + pct + '%)';
+
+  // 타임라인
+  renderTimeline();
+
+  // 추천 장소
+  renderRecommendations();
+}
+
+function setDay(d) {
+  currentDay = d;
+  renderSchedule();
+}
+
+function renderTimeline() {
+  if (!currentTrip || !currentTrip.days[currentDay]) return;
+  var places = currentTrip.days[currentDay].places;
+  var box = document.getElementById('timeline');
+
+  if (places.length === 0) {
+    box.innerHTML = '<div style="text-align:center;padding:40px;color:#999"><p style="font-size:36px">📍</p><p>장소를 추가해보세요!</p></div>';
+    return;
+  }
+
+  var html = '';
+  places.forEach(function(p, i) {
+    var catLabel = {food:'🍽️ 맛집',spot:'🏛️ 관광',cafe:'☕ 카페',shop:'🛍️ 쇼핑',nature:'🌿 자연',transport:'🚃 교통'}[p.cat] || '📍 기타';
+    var totalCost = (p.cost || 0) * (currentTrip.people || 2);
+
+    html += '<div class="timeline-item">';
+    html += '<div class="tl-time">' + (p.time || '') + '</div>';
+    html += '<div class="tl-card">';
+    html += '<span class="tl-delete" onclick="deletePlace(' + i + ')">✕</span>';
+    html += '<h4>' + p.name + (p.star ? ' ⭐' + p.star : '') + '</h4>';
+    html += '<span class="tl-tag ' + p.cat + '">' + catLabel + '</span>';
+    if (p.photo) html += '<span class="tl-photo">📸 포토스팟</span>';
+    if (p.cost > 0) html += '<div class="tl-cost">¥' + p.cost.toLocaleString() + '/인 → 총 ¥' + totalCost.toLocaleString() + '</div>';
+    else html += '<div class="tl-cost" style="color:var(--success)">무료!</div>';
+    if (p.tip) html += '<div class="tl-tip">💡 ' + p.tip + '</div>';
+    if (p.lat) html += '<div class="tl-map" onclick="openMap(' + p.lat + ',' + p.lng + ','' + p.name.replace(/'/g, '') + '')">📍 구글맵 열기 →</div>';
+    html += '</div></div>';
+  });
+  box.innerHTML = html;
+}
+
+function deletePlace(i) {
+  if (!currentTrip) return;
+  currentTrip.days[currentDay].places.splice(i, 1);
+  saveTrips();
+  renderSchedule();
+  showToast('삭제되었습니다');
+}
+
+function addPlace() {
+  if (!currentTrip) { showToast('먼저 여행을 선택해주세요'); return; }
+  var name = document.getElementById('placeName').value.trim();
+  if (!name) { showToast('장소 이름을 입력해주세요'); return; }
+
+  var place = {
+    time: document.getElementById('placeTime').value || '12:00',
+    name: name,
+    cat: document.getElementById('placeCat').value,
+    cost: parseInt(document.getElementById('placeCost').value) || 0,
+    tip: document.getElementById('placeMemo').value || ''
+  };
+
+  currentTrip.days[currentDay].places.push(place);
+  currentTrip.days[currentDay].places.sort(function(a,b) { return (a.time||'').localeCompare(b.time||''); });
+  saveTrips();
+  closeModal('addPlaceModal');
+  renderSchedule();
+  showToast('✅ ' + name + ' 추가됨!');
+
+  document.getElementById('placeName').value = '';
+  document.getElementById('placeCost').value = '';
+  document.getElementById('placeMemo').value = '';
+}
+
+/* ========== 추천 장소 ========== */
+function renderRecommendations() {
+  var box = document.getElementById('recPlaces');
+  if (!currentTrip) { box.innerHTML = ''; return; }
+
+  var recs = [];
+  if (currentTrip.city === '삿포로') {
+    recs = [
+      {name:'삿포로 TV타워 전망대',cat:'spot',cost:1000,lat:43.0614,lng:141.3565},
+      {name:'삿포로 라멘 요코초',cat:'food',cost:900,lat:43.0548,lng:141.3527},
+      {name:'다이마루 백화점 디파치카',cat:'shop',cost:2000,lat:43.0686,lng:141.3508},
+      {name:'나카지마 공원',cat:'nature',cost:0,lat:43.0465,lng:141.3547}
+    ];
+  } else {
+    recs = [
+      {name:'관광 명소 탐색',cat:'spot',cost:0},
+      {name:'현지 맛집 찾기',cat:'food',cost:0},
+      {name:'쇼핑 스팟',cat:'shop',cost:0}
+    ];
+  }
+
+  // 이미 추가된 장소는 제외
+  var existing = [];
+  currentTrip.days.forEach(function(day) { day.places.forEach(function(p) { existing.push(p.name); }); });
+  recs = recs.filter(function(r) { return existing.indexOf(r.name) < 0; });
+
+  if (recs.length === 0) { box.innerHTML = ''; return; }
+
+  var html = '<div style="padding:8px 16px"><h4 style="font-size:13px;color:var(--text2)">✨ 추천 장소</h4></div>';
+  recs.forEach(function(r, i) {
+    html += '<div class="rec-card">';
+    html += '<div><h4>' + r.name + '</h4><p>' + (r.cost > 0 ? '¥' + r.cost + '/인' : '무료') + '</p></div>';
+    html += '<button class="rec-add" onclick="addRec(' + i + ')">+ 추가</button>';
+    html += '</div>';
+  });
+  box.innerHTML = html;
+
+  window._recs = recs;
+}
+
+function addRec(i) {
+  if (!currentTrip || !window._recs || !window._recs[i]) return;
+  var r = window._recs[i];
+  var place = { time:'12:00', name:r.name, cat:r.cat, cost:r.cost||0, tip:'', lat:r.lat, lng:r.lng };
+  currentTrip.days[currentDay].places.push(place);
+  currentTrip.days[currentDay].places.sort(function(a,b) { return (a.time||'').localeCompare(b.time||''); });
+  saveTrips();
+  renderSchedule();
+  showToast('✅ ' + r.name + ' 추가!');
+}
+
+/* ========== 장소 탭 ========== */
+function renderPlaces() {
+  if (!currentTrip) {
+    document.getElementById('placeFilter').innerHTML = '';
+    document.getElementById('placeList').innerHTML = '<div style="text-align:center;padding:40px;color:#999">홈에서 여행을 선택해주세요</div>';
+    return;
+  }
+
+  var cats = ['전체','🍽️ 맛집','🏛️ 관광','☕ 카페','🛍️ 쇼핑','🌿 자연','🚃 교통'];
+  var catKeys = ['all','food','spot','cafe','shop','nature','transport'];
+  var filterHtml = '';
+  cats.forEach(function(c, i) {
+    filterHtml += '<div class="place-chip' + (i === 0 ? ' active' : '') + '" onclick="filterPlaces('' + catKeys[i] + '',this)">' + c + '</div>';
+  });
+  document.getElementById('placeFilter').innerHTML = filterHtml;
+
+  filterPlaces('all');
+}
+
+function filterPlaces(cat, el) {
+  if (el) {
+    var chips = document.querySelectorAll('.place-chip');
+    for (var i = 0; i < chips.length; i++) chips[i].classList.remove('active');
+    el.classList.add('active');
+  }
+
+  if (!currentTrip) return;
+  var allPlaces = [];
+  currentTrip.days.forEach(function(day, di) {
+    day.places.forEach(function(p) {
+      p._day = di + 1;
+      allPlaces.push(p);
+    });
+  });
+
+  if (cat !== 'all') allPlaces = allPlaces.filter(function(p) { return p.cat === cat; });
+
+  var colors = {food:'#ff9800',spot:'#2196f3',cafe:'#9c27b0',shop:'#e91e63',nature:'#4caf50',transport:'#607d8b'};
+  var icons = {food:'🍽️',spot:'🏛️',cafe:'☕',shop:'🛍️',nature:'🌿',transport:'🚃'};
+
+  var html = '';
+  allPlaces.forEach(function(p) {
+    html += '<div class="place-card" onclick="' + (p.lat ? "openMap(" + p.lat + "," + p.lng + ",'" + p.name.replace(/'/g, '') + "')" : "") + '">';
+    html += '<div class="place-icon" style="background:' + (colors[p.cat]||'#999') + '22;color:' + (colors[p.cat]||'#999') + '">' + (icons[p.cat]||'📍') + '</div>';
+    html += '<div class="place-info"><h4>' + p.name + (p.star ? ' ⭐' + p.star : '') + '</h4>';
+    html += '<p>Day' + p._day + ' · ' + (p.time||'') + (p.cost > 0 ? ' · ¥' + p.cost.toLocaleString() : ' · 무료') + '</p></div>';
+    html += '</div>';
+  });
+
+  if (html === '') html = '<div style="text-align:center;padding:40px;color:#999">해당 카테고리 장소가 없습니다</div>';
+  document.getElementById('placeList').innerHTML = html;
+}
+
+/* ========== 카메라 ========== */
+function startCamera() {
+  var video = document.getElementById('camVideo');
+  if (cameraStream) return;
+  navigator.mediaDevices.getUserMedia({ video: { facingMode: facingMode }, audio: false })
+    .then(function(stream) {
+      cameraStream = stream;
+      video.srcObject = stream;
+    })
+    .catch(function() {
+      showToast('카메라 권한이 필요합니다');
+    });
+}
+
+function stopCamera() {
+  if (cameraStream) {
+    cameraStream.getTracks().forEach(function(t) { t.stop(); });
+    cameraStream = null;
+  }
+}
+
+function flipCamera() {
+  facingMode = facingMode === 'environment' ? 'user' : 'environment';
+  stopCamera();
+  startCamera();
+}
+
+function setFilter(f, el) {
+  currentFilter = f;
+  document.getElementById('camVideo').style.filter = f;
+  var dots = document.querySelectorAll('.filter-dot');
+  for (var i = 0; i < dots.length; i++) dots[i].classList.remove('active');
+  if (el) el.classList.add('active');
+}
+
+function takePhoto() {
+  var flash = document.getElementById('flash');
+  flash.style.opacity = '1';
+  setTimeout(function() { flash.style.opacity = '0'; }, 150);
+  photoCount++;
+  localStorage.setItem('tm_photos', photoCount);
+  showToast('📸 사진 촬영! (총 ' + photoCount + '장)');
+}
+
+function toggleGrid() {
+  showToast('격자선 토글');
+}
+
+/* ========== 커뮤니티 ========== */
+function switchComm(tab, el) {
+  currentCommTab = tab;
+  var tabs = document.querySelectorAll('.comm-tab');
+  for (var i = 0; i < tabs.length; i++) tabs[i].classList.remove('active');
+  if (el) el.classList.add('active');
+  renderComm();
+}
+
+function renderComm() {
+  var box = document.getElementById('commGrid');
+  var items = [];
+
+  if (currentCommTab === 'liked') {
+    var allItems = [].concat(commData.routes, commData.places, commData.hot);
+    items = allItems.filter(function(item) { return likedCards.indexOf(item.title) >= 0; });
+    if (items.length === 0) {
+      box.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:40px;color:#999"><p style="font-size:36px">❤️</p><p>좋아요한 게시글이 없어요</p></div>';
+      return;
+    }
+  } else {
+    items = commData[currentCommTab] || [];
+  }
+
+  var html = '';
+  items.forEach(function(item) {
+    var isLiked = likedCards.indexOf(item.title) >= 0;
+    html += '<div class="comm-card">';
+    html += '<div class="comm-img">' + item.img + '</div>';
+    html += '<div class="comm-heart' + (isLiked ? ' liked' : '') + '" onclick="toggleLike(event,'' + item.title.replace(/'/g, '') + '')">❤</div>';
+    html += '<div class="comm-bottom">';
+    html += '<div style="font-size:13px;font-weight:600;margin-bottom:4px">' + item.title + '</div>';
+    html += '<div class="comm-tags">' + item.tags + '</div>';
+    html += '<div style="font-size:10px;color:#999;margin-top:2px">' + (item.user||'') + '</div>';
+    html += '</div></div>';
+  });
+  box.innerHTML = html;
+}
+
+function toggleLike(e, title) {
+  e.stopPropagation();
+  var idx = likedCards.indexOf(title);
+  if (idx >= 0) {
+    likedCards.splice(idx, 1);
+    showToast('💔 좋아요 취소');
+  } else {
+    likedCards.push(title);
+    showToast('❤️ 좋아요!');
+  }
+  localStorage.setItem('tm_liked', JSON.stringify(likedCards));
+  renderComm();
+}
+
+/* ========== 구글맵 ========== */
+function openMap(lat, lng, name) {
+  window.open('https://www.google.com/maps/search/?api=1&query=' + lat + ',' + lng + '&query_place_id=' + encodeURIComponent(name), '_blank');
+}
+
+/* ========== 유틸리티 ========== */
+function saveTrips() {
+  localStorage.setItem('tm_trips', JSON.stringify(trips));
+}
+
+function showToast(msg) {
+  var t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(function() { t.classList.remove('show'); }, 2000);
+}
+
+/* ========== 초기화 ========== */
+function init() {
+  if (trips.length > 0) currentTrip = trips[0];
+  renderHome();
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').catch(function(){});
+  }
+}
+
+init();
+</script>
+</body>
+</html>
